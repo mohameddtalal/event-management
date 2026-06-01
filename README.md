@@ -1,174 +1,254 @@
-# Event Management API
+# 🚀 Event Management API (Laravel)
 
-A Laravel-based event management API with user authentication using Sanctum, event CRUD, attendee management, queued email notifications, and scheduled reminder delivery.
+A powerful RESTful API built with Laravel for managing events and attendees, featuring authentication, authorization, queued notifications, and scheduled reminders.
 
-## Features
+---
 
-- API authentication with Laravel Sanctum.
-- `events` resource with public listing and secured create/update/delete.
-- Nested attendee routes for managing attendees per event.
-- Event reminder notifications queued via Laravel notifications.
-- Reminder command scheduled in `app/Console/Kernel.php` and executable manually.
+## ✨ Features
 
-## Setup
+* 🔐 Authentication using Laravel Sanctum (API tokens)
+* 🧾 Full CRUD for Events
+* 👥 Nested Attendee Management per Event
+* 🛡️ Authorization via Policies
+* 📧 Queued Email Notifications
+* ⏰ Scheduled Event Reminders (Laravel Scheduler)
+* ⚡ Clean API responses using Resources
 
-1. Clone the repository.
-2. Install dependencies:
-   ```bash
-   composer install
-   ```
-3. Copy `.env.example` to `.env` and configure database, mail, and queue settings.
-4. Generate app key:
-   ```bash
-   php artisan key:generate
-   ```
-5. Run migrations and seeders if available:
-   ```bash
-   php artisan migrate
-   ```
-6. Start the local server:
-   ```bash
-   php artisan serve
-   ```
+---
 
-## Authentication
+## 🛠️ Tech Stack
 
-This API uses Laravel Sanctum token authentication.
+* Laravel 11
+* MySQL / MariaDB
+* Laravel Sanctum
+* Laravel Queues
+* Laravel Scheduler
+
+---
+
+## ⚙️ Installation
+
+```bash
+git clone https://github.com/your-username/event-management.git
+cd event-management
+composer install
+```
+
+### Environment Setup
+
+```bash
+cp .env.example .env
+```
+
+Configure:
+
+* Database
+* Mail (for notifications)
+* Queue driver
+
+---
+
+### Generate App Key
+
+```bash
+php artisan key:generate
+```
+
+---
+
+### Run Migrations
+
+```bash
+php artisan migrate
+```
+
+---
+
+### Start Server
+
+```bash
+php artisan serve
+```
+
+---
+
+## 🔐 Authentication (Sanctum)
 
 ### Login
 
-- Endpoint: `POST /api/login`
-- Payload:
-  ```json
-  {
-    "email": "user@example.com",
-    "password": "password"
-  }
-  ```
-- Response:
-  ```json
-  {
-    "token": "plain-text-token"
-  }
-  ```
+**POST** `/api/login`
 
-### Logout
+```json
+{
+  "email": "user@example.com",
+  "password": "password"
+}
+```
 
-- Endpoint: `POST /api/logout`
-- Header: `Authorization: Bearer {token}`
+Response:
 
-### Current User
+```json
+{
+  "token": "your-api-token"
+}
+```
 
-- Endpoint: `GET /api/user`
-- Header: `Authorization: Bearer {token}`
+---
 
-## API Routes
+### Authenticated Requests
 
-### Events
+Add header:
 
-- `GET /api/events`
-  - Public endpoint returning paginated events.
-- `POST /api/events`
-  - Authenticated.
-  - Creates a new event for the authenticated user.
-  - Request fields:
-    - `name` (required, string)
-    - `description` (nullable, string)
-    - `start_time` (required, date)
-    - `end_time` (required, date, after `start_time`)
-- `GET /api/events/{event}`
-  - Public endpoint returning a single event with relations.
-- `PUT/PATCH /api/events/{event}`
-  - Authenticated.
-  - Updates an existing event.
-- `DELETE /api/events/{event}`
-  - Authenticated.
-  - Deletes the event.
+```http
+Authorization: Bearer {token}
+```
 
-### Attendees
+---
 
-Attendee routes are nested under events:
+## 📡 API Endpoints
 
-- `GET /api/events/{event}/attendees`
-  - Lists attendees for the event.
-- `POST /api/events/{event}/attendees`
-  - Authenticated.
-  - Creates an attendee for the event.
-  - Note: current implementation creates attendees with `user_id = 1`.
-- `GET /api/events/{event}/attendees/{attendee}`
-  - Returns a single attendee record.
-- `DELETE /api/events/{event}/attendees/{attendee}`
-  - Authenticated.
-  - Deletes an attendee.
+### 🎯 Events
 
-## Notifications & Queues
+| Method | Endpoint              | Description              |
+| ------ | --------------------- | ------------------------ |
+| GET    | `/api/events`         | List all events (public) |
+| POST   | `/api/events`         | Create event (auth)      |
+| GET    | `/api/events/{event}` | Show event               |
+| PUT    | `/api/events/{event}` | Update event             |
+| DELETE | `/api/events/{event}` | Delete event             |
 
-### Reminder notifications
+---
 
-Notification class: `app/Notifications/EventReminderNotification.php`
+### 👥 Attendees (Nested)
 
-- Uses `ShouldQueue`, so reminder emails are queued.
-- Email content includes event name and start time.
-- The notification calls `route('events.show', $event->id)` for the action URL.
+| Method | Endpoint                                   |
+| ------ | ------------------------------------------ |
+| GET    | `/api/events/{event}/attendees`            |
+| POST   | `/api/events/{event}/attendees`            |
+| GET    | `/api/events/{event}/attendees/{attendee}` |
+| DELETE | `/api/events/{event}/attendees/{attendee}` |
 
-### Queue setup
+---
 
-- Configure your queue driver in `.env`, for example:
-  ```env
-  QUEUE_CONNECTION=database
-  ```
-- Run the queue worker:
-  ```bash
-  php artisan queue:work
-  ```
-- If using the database queue, ensure queue tables are migrated:
-  ```bash
-  php artisan queue:table
-  php artisan migrate
-  ```
+## 🛡️ Authorization
 
-## Scheduled Reminder Command
+* Implemented using Laravel Policies
+* Example:
 
-Command: `php artisan app:send-event-reminders`
+  * Only event owner can update/delete event
+  * Attendee can be deleted by:
 
-- Defined in `app/Console/Commands/SendEventReminders.php`
-- Loads events starting between `now()` and `now()->addDay()`.
-- Sends queued notifications to each attendee of those events.
-- Scheduled in `app/Console/Kernel.php` with `->everyMinute()`.
+    * Event owner
+    * The attendee نفسه
 
-### Run scheduler
+---
 
-- To run scheduled commands once:
-  ```bash
-  php artisan schedule:run
-  ```
-- To run continuously:
-  ```bash
-  php artisan schedule:work
-  ```
+## 📧 Notifications & Queues
 
-## Models and Relationships
+### Setup Queue
 
-- `User`
-  - Uses `HasApiTokens` for Sanctum authentication.
-  - Uses `Notifiable` for queued notifications.
-- `Event`
-  - Belongs to `User`.
-  - Has many `Attendee`.
-- `Attendee`
-  - Belongs to `User`.
-  - Belongs to `Event`.
+```env
+QUEUE_CONNECTION=database
+```
 
-## Notes
+```bash
+php artisan queue:table
+php artisan migrate
+php artisan queue:work
+```
 
-- The `events` endpoints use `App\Http\Resources\EventResource` to return event data with related `user`, `attendees`, and `attendees.user`.
-- The application currently allows attendee creation with a hardcoded `user_id = 1`; update this logic to attach the desired authenticated user.
-- Ensure mail settings are configured before sending notifications.
+---
 
-## Development
+### Event Reminder Notification
 
-- Use `composer install` to install dependencies.
-- Use `php artisan migrate` to prepare the database.
-- Use `php artisan serve` to start the app.
-- Use `php artisan queue:work` to process queued notification jobs.
-- Use `php artisan schedule:work` to keep the scheduler running.
+* Sent to attendees before event starts
+* Uses queued jobs (`ShouldQueue`)
+* Located at:
+
+```
+app/Notifications/EventReminderNotification.php
+```
+
+---
+
+## ⏰ Scheduler
+
+### Command
+
+```bash
+php artisan app:send-event-reminders
+```
+
+### What it does:
+
+* Finds events starting within 24 hours
+* Notifies all attendees
+
+---
+
+### Run Scheduler
+
+#### One-time run:
+
+```bash
+php artisan schedule:run
+```
+
+#### Continuous:
+
+```bash
+php artisan schedule:work
+```
+
+---
+
+## 🧠 Relationships
+
+* **User**
+
+  * hasMany Events
+  * hasMany Attendees
+
+* **Event**
+
+  * belongsTo User
+  * hasMany Attendees
+
+* **Attendee**
+
+  * belongsTo User
+  * belongsTo Event
+
+---
+
+## ⚠️ Important Notes
+
+* Replace any hardcoded `user_id` with:
+
+```php
+auth()->id()
+```
+
+* Ensure mail config is correct before testing notifications
+
+---
+
+## 🚀 Future Improvements
+
+* Roles & Permissions (Admin / User)
+* Prevent duplicate attendees
+* Real-time notifications (WebSockets)
+* Event invitations system
+* Pagination + filtering + search
+
+---
+
+## 👨‍💻 Author
+
+Built by [Mohamed Talal]
+
+---
+
+## 📄 License
+
+This project is open-source and available under the MIT License.
